@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }} — Customer Profile{% endblock %}
+{% block content %}
+<div class="container-narrow">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>👤 {{ customer.name }}</h1>
+            <p>{{ customer.email }} · {{ customer.platform|title }} · {{ trimester_label }}</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="/simulate/{{ customer.id }}" class="btn btn-primary">⚡ Run Engine</a>
+            <a href="/" class="btn btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    {% if is_cross_platform %}
+    <div
+        style="background:linear-gradient(135deg,rgba(124,91,245,0.1),rgba(255,107,53,0.1));border:1px solid var(--accent);border-radius:8px;padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:0.85rem;display:flex;align-items:center;gap:0.75rem;">
+        🔗 <strong>Cross-Platform Customer</strong> — History across
+        {% for p in platforms_used %}
+        <span class="badge {{ 'badge-green' if p == 'shopify' else 'badge-yellow' }}">{{ p|title }}</span>
+        {% endfor %}
+        — Engine tracks FULL history via email matching.
+    </div>
+    {% endif %}
+
+    <!-- Profile Card -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>Profile Details</h2>
+        </div>
+        <div style="padding:1.25rem;">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;">
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Email</div>
+                    <div style="font-weight:600;margin-top:0.2rem;">{{ customer.email }}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Platform</div>
+                    <div
+                        style="font-weight:600;margin-top:0.2rem;color:{{ '#95bf47' if customer.platform == 'shopify' else '#ff6b35' }};">
+                        {{ customer.platform|title }}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Due Date</div>
+                    <div style="font-weight:600;margin-top:0.2rem;">{{ customer.due_date }}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Trimester</div>
+                    <div style="margin-top:0.2rem;"><span class="badge badge-accent">{{ trimester_label }}</span></div>
+                </div>
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Size</div>
+                    <div style="font-weight:600;margin-top:0.2rem;">{{ size_label }}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Daddy Items</div>
+                    <div style="font-weight:600;margin-top:0.2rem;">{{ "✅ Yes" if customer.wants_dad_items else "❌ No"
+                        }}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Months Subscribed
+                    </div>
+                    <div style="font-weight:600;margin-top:0.2rem;">{{ months_subscribed }}</div>
+                </div>
+                <div>
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Items Received</div>
+                    <div style="font-weight:600;margin-top:0.2rem;">{{ received_items|length }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✏️ Edit Customer Profile -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>✏️ Edit Profile</h2>
+            <span class="badge badge-dim">Fix missing data or update customer details</span>
+        </div>
+        <div class="form-section">
+            <form method="POST" action="/customer/{{ customer.id }}/edit">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Due Date</label>
+                        <input type="date" name="due_date" value="{{ customer.due_date or '' }}">
+                        {% if not customer.due_date %}<span class="form-hint" style="color:var(--red);">⚠️ Missing —
+                            required for engine</span>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label>Size</label>
+                        <select name="size">
+                            <option value="sm" {{ 'selected' if customer.size=='sm' else '' }}>Small</option>
+                            <option value="med" {{ 'selected' if customer.size=='med' else '' }}>Medium</option>
+                            <option value="lg" {{ 'selected' if customer.size=='lg' else '' }}>Large</option>
+                            <option value="xl" {{ 'selected' if customer.size=='xl' else '' }}>XL</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Platform</label>
+                        <select name="platform">
+                            <option value="shopify" {{ 'selected' if customer.platform=='shopify' else '' }}>🟢 Shopify
+                            </option>
+                            <option value="cratejoy" {{ 'selected' if customer.platform=='cratejoy' else '' }}>🟠
+                                Cratejoy</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Daddy Items?</label>
+                        <select name="wants_dad_items">
+                            <option value="no" {{ '' if customer.wants_dad_items else 'selected' }}>No</option>
+                            <option value="yes" {{ 'selected' if customer.wants_dad_items else '' }}>Yes</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Baby Gender</label>
+                        <select name="baby_gender">
+                            <option value="unknown" {{ 'selected' if customer.get('baby_gender', 'unknown' )=='unknown'
+                                else '' }}>Unknown</option>
+                            <option value="boy" {{ 'selected' if customer.get('baby_gender')=='boy' else '' }}>Boy
+                            </option>
+                            <option value="girl" {{ 'selected' if customer.get('baby_gender')=='girl' else '' }}>Girl
+                            </option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Country</label>
+                        <input type="text" name="shipping_country"
+                            value="{{ customer.get('shipping_country', 'United States') }}">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Blocked Items -->
+    {% if received_items %}
+    <div class="panel">
+        <div class="panel-header">
+            <h2>🚫 Items Already Received ({{ received_items|length }})</h2><span class="badge badge-red">Cannot send
+                again</span>
+        </div>
+        <div style="padding:1.25rem;display:flex;flex-wrap:wrap;gap:0.4rem;">
+            {% for item in received_items %}
+            <span
+                style="background:var(--red-dim);color:var(--red);padding:0.3rem 0.65rem;border-radius:6px;font-size:0.75rem;font-weight:500;">❌
+                {{ item.name }}</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Kit Compatibility -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>🔍 Kit Compatibility ({{ trimester_label }})</h2>
+        </div>
+        <div class="panel-body">
+            {% for kit in kit_analysis %}
+            <div
+                style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;{{ 'background:var(--green-dim);' if kit.is_valid else '' }}">
+                <div style="min-width:130px;">
+                    <strong>{% if kit.is_valid %}✅{% else %}❌{% endif %} {{ kit.sku }}</strong>
+                    <div style="color:var(--text-dim);font-size:0.72rem;margin-top:0.2rem;">{{ kit.quantity }} in stock
+                        · ${{ kit.kit_cost }} · {{ kit.weight }} lbs</div>
+                </div>
+                <div style="flex:1;">
+                    {% if kit.is_valid %}
+                    <span class="badge badge-green">VALID — No duplicates</span>
+                    <span style="color:var(--text-dim);font-size:0.8rem;margin-left:0.5rem;">{{ kit.unique_count }}
+                        unique items · Batch {{ kit.batch_group }}</span>
+                    {% else %}
+                    <span class="badge badge-red">{{ kit.overlap_count }} DUPLICATE{{ 's' if kit.overlap_count > 1 else
+                        '' }}</span>
+                    <span style="color:var(--text-dim);font-size:0.8rem;margin-left:0.5rem;">{{ kit.unique_count }}/{{
+                        kit.total_items }} unique</span>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.25rem;margin-top:0.4rem;">
+                        {% for item in kit.overlap_names %}
+                        <span
+                            style="background:var(--red-dim);color:var(--red);padding:0.15rem 0.4rem;border-radius:3px;font-size:0.68rem;">{{
+                            item }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+            {% if not kit_analysis %}
+            <div class="empty-state">No kits available for {{ trimester_label }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    {% if received_kits %}
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📦 Shipment Timeline ({{ received_kits|length }})</h2>
+        </div>
+        <div style="padding:1rem 1.25rem;">
+            {% for kit in received_kits %}
+            <div
+                style="display:flex;align-items:center;gap:1rem;padding:0.6rem 0;{% if not loop.last %}border-bottom:1px solid var(--border);{% endif %}">
+                <span style="color:var(--text-dim);font-size:0.85rem;min-width:100px;">{{ kit.date }}</span>
+                <span class="badge badge-accent">{{ kit.kit_sku }}</span>
+                <span class="badge badge-dim">via {{ kit.platform }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

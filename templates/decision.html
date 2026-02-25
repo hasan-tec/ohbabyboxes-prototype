@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Decision — {{ result.customer }}{% endblock %}
+{% block content %}
+<div class="container-narrow">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>⚡ Decision Engine Result</h1>
+            <p>Webhook processed for {{ result.customer }} · {{ result.platform|title }}</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="/customer/{{ customer_id }}" class="btn btn-outline">👤 Profile</a>
+            <a href="/" class="btn btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Webhook Payload -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📨 Simulated Webhook Payload</h2>
+            <span class="badge badge-dim">{{ "Shopify" if result.platform == "shopify" else "Cratejoy" }} →
+                Engine</span>
+        </div>
+        <div style="padding:1rem;">
+            <pre
+                style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:0.72rem;overflow-x:auto;color:var(--green);line-height:1.5;">{{ webhook_payload }}</pre>
+        </div>
+    </div>
+
+    <!-- Customer Summary -->
+    <div
+        style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1rem;">
+        <div>
+            <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Customer</div>
+            <div style="font-weight:600;margin-top:0.25rem;">{{ result.customer }}</div>
+        </div>
+        <div>
+            <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Platform</div>
+            <div
+                style="font-weight:600;margin-top:0.25rem;color:{{ '#95bf47' if result.platform == 'shopify' else '#ff6b35' }};">
+                {{ result.platform|title }}</div>
+        </div>
+        <div>
+            <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Trimester</div>
+            <div style="margin-top:0.25rem;"><span class="badge badge-accent">{{ result.trimester_label }}</span></div>
+        </div>
+        <div>
+            <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Type</div>
+            <div style="margin-top:0.25rem;">
+                {% if result.is_new_customer %}<span class="badge badge-green">🆕 New Customer</span>
+                {% else %}<span class="badge badge-yellow">🔄 Renewal ({{ result.kits_received_count }} kits)</span>{%
+                endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Validation Flags -->
+    {% if result.validation and result.validation.flags %}
+    <div
+        style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:0.8rem;font-weight:600;color:var(--text-dim);">Flags:</span>
+        {% for flag in result.validation.flags %}
+        <span class="badge badge-yellow">{{ flag }}</span>
+        {% endfor %}
+        {% if result.bonus_gift %}
+        <span class="badge badge-green">🎁 {{ result.bonus_gift.name }} (${{ result.bonus_gift.cost }})</span>
+        {% endif %}
+        {% if result.is_international %}
+        <span class="badge badge-accent">🌍 {{ result.country }}</span>
+        {% endif %}
+    </div>
+    {% elif result.bonus_gift %}
+    <div
+        style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
+        <span class="badge badge-green">🎁 Bonus: {{ result.bonus_gift.name }} (${{ result.bonus_gift.cost }})</span>
+    </div>
+    {% endif %}
+
+    <!-- Processing Steps -->
+    <div class="panel" style="margin-bottom:1.5rem;">
+        <div class="panel-header">
+            <h2>🔄 Processing Steps</h2>
+        </div>
+        <div style="padding:1rem 1.25rem;">
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="badge badge-green">Step 1</span>
+                    <span style="font-size:0.85rem;">Webhook received from <strong>{{ result.platform|title }}</strong>
+                        — {{ "order/created" if result.is_new_customer else "subscription/renewed" }}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="badge badge-green">Step 2</span>
+                    <span style="font-size:0.85rem;">Trimester calculated: due date {{ result.order_number }} →
+                        <strong>{{ result.trimester_label }}</strong></span>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="badge badge-green">Step 3</span>
+                    <span style="font-size:0.85rem;">{{ result.items_explanation }}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="badge badge-green">Step 4</span>
+                    <span style="font-size:0.85rem;">Filtered {{ result.trimester_label }} {{ "welcome" if
+                        result.is_new_customer else "monthly" }} kits, sorted by FIFO (oldest first)</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="badge badge-green">Step 5</span>
+                    <span style="font-size:0.85rem;">Duplicate check against full customer history → {{ decisions|length
+                        }} option{{ 's' if decisions|length != 1 else '' }} found</span>
+                </div>
+                {% if result.needs_new_curation %}
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="badge badge-red">Step 6</span>
+                    <span style="font-size:0.85rem;color:var(--red);">All kits have duplicates — flagged for
+                        <strong>manual curation</strong></span>
+                </div>
+                {% else %}
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="badge badge-green">Step 6</span>
+                    <span style="font-size:0.85rem;">Kit assigned: <strong>{{ decisions[0].kit_sku }}</strong> — batch
+                        label generated</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if result.needs_new_curation %}
+    <div
+        style="background:linear-gradient(135deg,var(--red-dim),var(--yellow-dim));border:1px solid var(--red);border-radius:12px;padding:2rem;text-align:center;margin-bottom:1.5rem;">
+        <h2 style="font-size:1.3rem;margin-bottom:0.5rem;">⚠️ Needs Manual Curation</h2>
+        <p style="color:var(--text-dim);">All available {{ result.trimester_label }} kits have duplicate items with this
+            customer's history.<br>Tag this customer for the new monthly curation batch.</p>
+    </div>
+    {% endif %}
+
+    <!-- Kit Options -->
+    <div class="page-header" style="margin-bottom:1rem;">
+        <h1 style="font-size:1.1rem;">🏆 Kit Assignment Options{% if decisions %} (Top {{ decisions|length }}){% endif
+            %}</h1>
+    </div>
+
+    {% for d in decisions %}
+    <div class="panel"
+        style="margin-bottom:1rem;{{ 'border-color:var(--green);box-shadow:0 0 20px rgba(52,211,153,0.08);' if d.confidence_val >= 0.5 else 'border-color:var(--red);opacity:0.7;' }}">
+        <div style="padding:1.5rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <div style="font-size:1.5rem;font-weight:700;">
+                    {% if d.confidence_val >= 0.5 %}✅{% else %}⚠️{% endif %} {{ d.kit_sku }}
+                    {% if d.is_welcome_kit %}<span class="badge badge-green" style="margin-left:0.5rem;">Welcome
+                        Kit</span>{% endif %}
+                </div>
+                <div style="display:flex;gap:0.4rem;">
+                    <!-- ✅ CONFIRM THIS KIT — updates customer history + decrements inventory -->
+                    <form method="POST" action="/confirm/{{ customer_id }}" style="margin:0;">
+                        <input type="hidden" name="kit_sku" value="{{ d.kit_sku }}">
+                        <button type="submit" class="btn btn-green btn-sm" {% if d.confidence_val < 0.5
+                            %}onclick="return confirm('Low confidence — confirm anyway?')" {% endif %}>
+                            ✅ Confirm &amp; Assign
+                        </button>
+                    </form>
+                    <!-- ❌ REJECT — logs rejection, lets team pick a different option -->
+                    <form method="POST" action="/reject/{{ customer_id }}" style="margin:0;">
+                        <input type="hidden" name="kit_sku" value="{{ d.kit_sku }}">
+                        <input type="hidden" name="reason" value="team_override">
+                        <button type="submit" class="btn btn-outline btn-sm"
+                            style="color:var(--red);border-color:var(--red);">
+                            ✖ Reject
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div style="color:var(--text-dim);font-size:0.9rem;line-height:1.7;">{{ d.explanation }}</div>
+            <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.75rem;">
+                <span
+                    style="background:var(--surface2);padding:0.25rem 0.6rem;border-radius:4px;font-size:0.72rem;color:var(--text-dim);">📦
+                    {{ d.kit_weight }} lbs</span>
+                <span
+                    style="background:var(--surface2);padding:0.25rem 0.6rem;border-radius:4px;font-size:0.72rem;color:{{ 'var(--green)' if d.cost_check and d.cost_check.in_range else 'var(--red)' }};">💰
+                    ${{ d.kit_cost }}{% if d.cost_check and not d.cost_check.in_range %} — {{ d.cost_check.status }}{%
+                    endif %}</span>
+                <span
+                    style="background:var(--surface2);padding:0.25rem 0.6rem;border-radius:4px;font-size:0.72rem;color:var(--accent);font-family:monospace;">🏷️
+                    {{ d.batch_name }}</span>
+                {% if d.therabox_items %}
+                <span
+                    style="background:rgba(255,107,53,0.1);padding:0.25rem 0.6rem;border-radius:4px;font-size:0.72rem;color:var(--orange);">📦
+                    TheraBox: {{ d.therabox_items|join(', ') }}</span>
+                {% endif %}
+            </div>
+            {% if d.overlapping_items %}
+            <div style="margin-top:0.75rem;">
+                <span style="font-size:0.75rem;color:var(--red);">Duplicate items:</span>
+                {% for item in d.overlapping_items %}
+                <span class="badge badge-red" style="margin:0.15rem;">{{ item }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div style="margin-top:1rem;display:flex;align-items:center;gap:0.75rem;">
+                <span
+                    style="font-size:0.85rem;font-weight:700;min-width:45px;color:{{ 'var(--green)' if d.confidence_val >= 0.5 else 'var(--red)' }};">{{
+                    d.confidence }}</span>
+                <div style="flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;">
+                    <div
+                        style="height:100%;width:{{ (d.confidence_val * 100)|int }}%;background:{{ 'var(--green)' if d.confidence_val >= 0.5 else 'var(--red)' }};border-radius:3px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not decisions %}
+    <div class="panel">
+        <div class="empty-state">No kits available for {{ result.trimester_label }}</div>
+    </div>
+    {% endif %}
+
+    <!-- History -->
+    {% if result.received_kits %}
+    <div class="panel" style="margin-top:1.5rem;">
+        <div class="panel-header">
+            <h2>📦 Shipment History ({{ result.received_kits|length }})</h2>
+        </div>
+        <div style="padding:1rem 1.25rem;">
+            {% for kit in result.received_kits %}
+            <div
+                style="display:flex;align-items:center;gap:1rem;padding:0.5rem 0;{% if not loop.last %}border-bottom:1px solid var(--border);{% endif %}font-size:0.85rem;">
+                <span style="color:var(--text-dim);min-width:100px;">{{ kit.date }}</span>
+                <span class="badge badge-accent">{{ kit.kit_sku }}</span>
+                <span class="badge badge-dim">via {{ kit.platform }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Batch Process — Monthly Renewals{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>🔄 Batch Process — Monthly Renewals</h1>
+            <p>Process all active customers at once. Auto-assigns top kit recommendations (≥50% confidence).</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="/decisions" class="btn btn-outline">📜 Decision History</a>
+            <a href="/" class="btn btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    {% if batch_done %}
+    <!-- ═══ BATCH RESULTS ═══ -->
+    <div class="grid-3" style="margin-bottom:1.5rem;">
+        <div class="stat-card" style="border-left:3px solid var(--green);">
+            <div class="label">Auto-Confirmed</div>
+            <div class="value" style="color:var(--green);">{{ auto_confirmed }}</div>
+            <div class="sub">History updated + inventory decremented</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--red);">
+            <div class="label">Needs Review</div>
+            <div class="value" style="color:var(--red);">{{ needs_review }}</div>
+            <div class="sub">Low confidence or no kit available</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--accent);">
+            <div class="label">Total Processed</div>
+            <div class="value">{{ results|length }}</div>
+            <div class="sub">This batch run</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📋 Batch Results</h2>
+            <a href="/decisions" class="btn btn-outline btn-sm">View Full Decision Log →</a>
+        </div>
+        <div class="panel-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Platform</th>
+                        <th>Trimester</th>
+                        <th>Type</th>
+                        <th>Assigned Kit</th>
+                        <th>Confidence</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in results %}
+                    <tr>
+                        <td>
+                            <a href="/customer/{{ r.customer_id }}"><strong>{{ r.customer_name }}</strong></a>
+                        </td>
+                        <td><span class="platform platform-{{ r.platform }}">{{ "🟢" if r.platform == "shopify" else
+                                "🟠" }} {{ r.platform|title }}</span></td>
+                        <td><span class="badge badge-accent">{{ r.trimester }}</span></td>
+                        <td>
+                            {% if r.is_new %}<span class="badge badge-green">🆕 New</span>
+                            {% else %}<span class="badge badge-yellow">🔄 Renewal</span>{% endif %}
+                        </td>
+                        <td><strong>{{ r.top_kit or '—' }}</strong></td>
+                        <td>{{ r.confidence or 'N/A' }}</td>
+                        <td>
+                            {% if r.auto_confirmed %}
+                            <span class="badge badge-green">✅ Confirmed</span>
+                            {% elif r.needs_curation %}
+                            <span class="badge badge-red">⚠️ Needs Curation</span>
+                            {% else %}
+                            <span class="badge badge-yellow">👀 Review</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not r.auto_confirmed %}
+                            <a href="/simulate/{{ r.customer_id }}" class="btn btn-primary btn-sm">⚡ Review</a>
+                            {% else %}
+                            <a href="/customer/{{ r.customer_id }}" class="btn btn-outline btn-sm">👤 Profile</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- ═══ PRE-BATCH: SHOW ELIGIBLE CUSTOMERS ═══ -->
+    <div class="panel" style="margin-bottom:1.5rem;">
+        <div class="panel-header" style="background:linear-gradient(135deg,var(--accent-glow),var(--green-dim));">
+            <h2>⚡ Ready to Process {{ customers|length }} Customers</h2>
+            <form method="POST" action="/batch-process" style="margin:0;">
+                <button type="submit" class="btn btn-primary"
+                    onclick="return confirm('This will auto-assign kits to all {{ customers|length }} eligible customers. Continue?')">
+                    🔄 Process All Renewals
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <h2>👤 Eligible Customers ({{ customers|length }})</h2>
+        </div>
+        <div class="panel-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Platform</th>
+                        <th>Trimester</th>
+                        <th>Type</th>
+                        <th>Kits Received</th>
+                        <th>Flags</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customers %}
+                    <tr>
+                        <td>
+                            <a href="/customer/{{ c.id }}"><strong>{{ c.name }}</strong></a>
+                            <br><span style="color:var(--text-dim);font-size:0.72rem;">{{ c.email }}</span>
+                        </td>
+                        <td><span class="platform platform-{{ c.platform }}">{{ "🟢" if c.platform == "shopify" else
+                                "🟠" }} {{ c.platform|title }}</span></td>
+                        <td><span class="badge badge-accent">{{ c.trimester_label }}</span></td>
+                        <td>
+                            {% if c.is_new %}<span class="badge badge-green">🆕 New</span>
+                            {% else %}<span class="badge badge-yellow">🔄 Renewal</span>{% endif %}
+                        </td>
+                        <td>{{ c.kits_received }}</td>
+                        <td>
+                            {% if c.validation and c.validation.flags %}
+                            {% for flag in c.validation.flags %}
+                            <span class="badge badge-dim" style="font-size:0.65rem;">{{ flag }}</span>
+                            {% endfor %}
+                            {% else %}
+                            <span style="color:var(--text-dim);font-size:0.8rem;">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="/simulate/{{ c.id }}" class="btn btn-outline btn-sm">⚡ Individual</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

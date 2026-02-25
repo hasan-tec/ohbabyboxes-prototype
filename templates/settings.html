@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Settings — OBB{% endblock %}
+{% block content %}
+<div class="container-narrow">
+    <div class="page-header">
+        <h1>⚙️ Settings</h1>
+        <p>Engine configuration and integration settings. In the final app, these persist permanently.</p>
+    </div>
+
+    <!-- Integration Status -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>🔌 Integrations</h2>
+        </div>
+        <div style="padding:1.25rem;">
+            <div style="display:flex;flex-direction:column;gap:1rem;">
+                <div
+                    style="display:flex;align-items:center;justify-content:space-between;padding:1rem;background:var(--surface2);border-radius:8px;">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="font-size:1.2rem;">🟢</span>
+                        <div>
+                            <strong>Shopify</strong>
+                            <div style="color:var(--text-dim);font-size:0.75rem;">Webhook: orders/create,
+                                subscriptions/renew (via ReCharge)</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="badge badge-yellow">Simulated</span>
+                        <span class="badge badge-dim">→ Final: Live API</span>
+                    </div>
+                </div>
+                <div
+                    style="display:flex;align-items:center;justify-content:space-between;padding:1rem;background:var(--surface2);border-radius:8px;">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="font-size:1.2rem;">🟠</span>
+                        <div>
+                            <strong>Cratejoy</strong>
+                            <div style="color:var(--text-dim);font-size:0.75rem;">Webhook: orders/create,
+                                subscriptions/renew</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="badge badge-yellow">Simulated</span>
+                        <span class="badge badge-dim">→ Final: Live API</span>
+                    </div>
+                </div>
+                <div
+                    style="display:flex;align-items:center;justify-content:space-between;padding:1rem;background:var(--surface2);border-radius:8px;">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="font-size:1.2rem;">📦</span>
+                        <div>
+                            <strong>VeraCore</strong>
+                            <div style="color:var(--text-dim);font-size:0.75rem;">Kit SKU sync, inventory levels,
+                                warehouse fulfillment</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="badge badge-dim">Not Connected</span>
+                        <span class="badge badge-dim">→ Phase 2</span>
+                    </div>
+                </div>
+                <div
+                    style="display:flex;align-items:center;justify-content:space-between;padding:1rem;background:var(--surface2);border-radius:8px;">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="font-size:1.2rem;">🏴‍☠️</span>
+                        <div>
+                            <strong>Pirate Ship</strong>
+                            <div style="color:var(--text-dim);font-size:0.75rem;">Batch label generation, shipping rate
+                                lookup</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="badge badge-dim">Not Connected</span>
+                        <span class="badge badge-dim">→ Phase 3</span>
+                    </div>
+                </div>
+                <div
+                    style="display:flex;align-items:center;justify-content:space-between;padding:1rem;background:var(--surface2);border-radius:8px;">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="font-size:1.2rem;">📊</span>
+                        <div>
+                            <strong>Google Sheets</strong>
+                            <div style="color:var(--text-dim);font-size:0.75rem;">Kit composition legend, monthly
+                                reports export</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="badge badge-green">CSV Export Ready</span>
+                        <span class="badge badge-dim">→ Final: Sheets API</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Engine Config -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>🧮 Engine Configuration</h2>
+        </div>
+        <div class="form-section">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Ship Day of Month</label>
+                    <input type="number" value="16" min="1" max="28" disabled style="opacity:0.6;">
+                    <span class="form-hint">Day of month when boxes ship out (used for trimester calc)</span>
+                </div>
+                <div class="form-group">
+                    <label>T4 Offset (days)</label>
+                    <input type="number" value="19" disabled style="opacity:0.6;">
+                    <span class="form-hint">ship_date + 19 days = postpartum cutoff</span>
+                </div>
+                <div class="form-group">
+                    <label>T3 Window (weeks)</label>
+                    <input type="number" value="13" disabled style="opacity:0.6;">
+                    <span class="form-hint">T4 cutoff + 13 weeks = T3 boundary</span>
+                </div>
+                <div class="form-group">
+                    <label>T2 Window (weeks)</label>
+                    <input type="number" value="14" disabled style="opacity:0.6;">
+                    <span class="form-hint">T3 boundary + 14 weeks = T2 boundary</span>
+                </div>
+                <div class="form-group">
+                    <label>Items per Kit</label>
+                    <input type="number" value="8" disabled style="opacity:0.6;">
+                    <span class="form-hint">Standard items per box</span>
+                </div>
+                <div class="form-group">
+                    <label>Low Stock Alert Threshold</label>
+                    <input type="number" value="15" disabled style="opacity:0.6;">
+                    <span class="form-hint">Alert when kit stock drops below this</span>
+                </div>
+            </div>
+            <div
+                style="margin-top:1rem;padding:0.75rem 1rem;background:var(--yellow-dim);border-radius:8px;font-size:0.82rem;color:var(--yellow);">
+                ⚠️ Configuration editing is disabled in prototype mode. In the final app, these values are editable and
+                saved to the database.
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Info -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📂 Data Sources</h2>
+        </div>
+        <div style="padding:1.25rem;">
+            <div style="display:flex;flex-direction:column;gap:0.5rem;font-size:0.85rem;">
+                <div
+                    style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);">
+                    <span>Items in catalog</span><strong>{{ item_count }}</strong>
+                </div>
+                <div
+                    style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);">
+                    <span>Kit SKUs</span><strong>{{ kit_count }}</strong>
+                </div>
+                <div
+                    style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);">
+                    <span>Active subscribers</span><strong>{{ customer_count }}</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:0.5rem 0;">
+                    <span>Data mode</span><span class="badge badge-yellow">Prototype (in-memory)</span>
+                </div>
+            </div>
+            <div
+                style="margin-top:1rem;padding:0.75rem 1rem;background:var(--accent-glow);border-radius:8px;font-size:0.82rem;color:var(--accent);">
+                💡 In the final app, all data is stored in a PostgreSQL database. Customer history, kit inventory, and
+                order logs persist across sessions.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

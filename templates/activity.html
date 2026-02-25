@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Activity Log — OBB{% endblock %}
+{% block content %}
+<div class="container-mid">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>🕐 Activity Log</h1>
+            <p>Complete audit trail of all engine decisions and actions. In the final app, this is stored permanently in
+                the database.</p>
+        </div>
+        <div>
+            <a href="/activity/export" class="btn btn-green btn-sm">📥 Export Log</a>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <h2>All Activity ({{ activity_log|length }})</h2>
+            <span class="badge badge-dim">Most recent first</span>
+        </div>
+        <div class="panel-body">
+            {% if activity_log %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Type</th>
+                        <th>Details</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in activity_log|reverse %}
+                    <tr>
+                        <td style="white-space:nowrap;color:var(--text-dim);font-size:0.8rem;">{{ entry.timestamp }}
+                        </td>
+                        <td>
+                            {% if entry.type == "order_processed" %}
+                            <span class="badge badge-accent">⚡ Order</span>
+                            {% elif entry.type == "kit_created" %}
+                            <span class="badge badge-green">📦 Kit Created</span>
+                            {% elif entry.type == "kit_restocked" %}
+                            <span class="badge badge-blue">📦 Restocked</span>
+                            {% elif entry.type == "report_exported" %}
+                            <span class="badge badge-yellow">📥 Export</span>
+                            {% else %}
+                            <span class="badge badge-dim">{{ entry.type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ entry.summary }}</strong>
+                            {% if entry.detail %}
+                            <div style="color:var(--text-dim);font-size:0.75rem;margin-top:0.15rem;">{{ entry.detail }}
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry.result == "success" %}
+                            <span class="badge badge-green">✅ Success</span>
+                            {% elif entry.result == "needs_curation" %}
+                            <span class="badge badge-yellow">⚠️ Needs Curation</span>
+                            {% elif entry.result == "exported" %}
+                            <span class="badge badge-green">📥 Downloaded</span>
+                            {% else %}
+                            <span class="badge badge-dim">{{ entry.result }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">No activity yet. Process some orders to see the audit trail here.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

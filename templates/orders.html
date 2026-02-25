@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Processed Orders — OBB{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>📋 Processed Orders</h1>
+            <p>All webhook-triggered order decisions for the current session. In the final app, these persist across
+                sessions.</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="/orders/export" class="btn btn-green btn-sm">📥 Export CSV</a>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <h2>Orders ({{ processed_orders|length }})</h2>
+        </div>
+        <div class="panel-body">
+            {% if processed_orders %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Platform</th>
+                        <th>Type</th>
+                        <th>Trimester</th>
+                        <th>Kit Assigned</th>
+                        <th>Confidence</th>
+                        <th>Batch Label</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in processed_orders|reverse %}
+                    <tr>
+                        <td style="color:var(--text-dim);font-size:0.8rem;">{{ o.timestamp }}</td>
+                        <td><strong>{{ o.customer }}</strong></td>
+                        <td><span class="platform platform-{{ o.platform }}">{{ "🟢" if o.platform == "shopify" else
+                                "🟠" }} {{ o.platform|title }}</span></td>
+                        <td>{% if o.is_new %}<span class="badge badge-green">New</span>{% else %}<span
+                                class="badge badge-yellow">Renewal</span>{% endif %}</td>
+                        <td><span class="badge badge-accent">{{ o.trimester }}</span></td>
+                        <td>
+                            {% if o.decision == "NEEDS CURATION" %}
+                            <span class="badge badge-red">⚠️ NEEDS CURATION</span>
+                            {% else %}
+                            <strong>{{ o.decision }}</strong>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if o.decision != "NEEDS CURATION" %}
+                            <span class="badge badge-green">{{ o.confidence }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if o.batch_name and o.batch_name != "—" %}
+                            <span style="font-family:monospace;color:var(--accent);font-size:0.8rem;">{{ o.batch_name
+                                }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">No orders processed yet. Go to the <a href="/">Dashboard</a> and simulate some
+                webhooks.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

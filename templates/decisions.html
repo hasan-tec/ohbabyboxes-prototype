@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Decision History — Assignment Log{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>📜 Decision History</h1>
+            <p>Every confirmed and rejected kit assignment — the system's memory audit trail.</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            {% if decisions %}
+            <a href="/decisions/export" class="btn btn-green">📥 Export CSV</a>
+            {% endif %}
+            <a href="/batch" class="btn btn-outline">🔄 Batch Process</a>
+            <a href="/" class="btn btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    {% if decisions %}
+    <div class="grid-4" style="margin-bottom:1.5rem;">
+        <div class="stat-card">
+            <div class="label">Total Decisions</div>
+            <div class="value">{{ decisions|length }}</div>
+            <div class="sub">All confirmed + rejected</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--green);">
+            <div class="label">Confirmed</div>
+            <div class="value" style="color:var(--green);">{{ confirmed_count }}</div>
+            <div class="sub">Kits assigned to customers</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--red);">
+            <div class="label">Rejected</div>
+            <div class="value" style="color:var(--red);">{{ rejected_count }}</div>
+            <div class="sub">Team overrides</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--accent);">
+            <div class="label">Unique Customers</div>
+            <div class="value">{{ unique_customers }}</div>
+            <div class="sub">Impacted by decisions</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Decision Table -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📋 Assignment Log</h2>
+            <span class="badge badge-dim">{{ decisions|length }} record{{ 's' if decisions|length != 1 else '' }}</span>
+        </div>
+        <div class="panel-body">
+            {% if decisions %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Platform</th>
+                        <th>Kit SKU</th>
+                        <th>Trimester</th>
+                        <th>Cost</th>
+                        <th>History #</th>
+                        <th>Stock Left</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in decisions|reverse %}
+                    <tr>
+                        <td style="color:var(--text-dim);">{{ d.id }}</td>
+                        <td style="font-size:0.8rem;">{{ d.confirmed_at }}</td>
+                        <td>
+                            <a href="/customer/{{ d.customer_id }}"><strong>{{ d.customer_name }}</strong></a>
+                            <br><span style="color:var(--text-dim);font-size:0.68rem;">{{ d.customer_email }}</span>
+                        </td>
+                        <td><span class="platform platform-{{ d.platform }}">{{ "🟢" if d.platform == "shopify" else
+                                "🟠" }} {{ d.platform|title }}</span></td>
+                        <td><strong>{{ d.kit_sku }}</strong></td>
+                        <td><span class="badge badge-accent">{{ d.trimester }}</span></td>
+                        <td>${{ d.kit_cost }}</td>
+                        <td>{{ d.history_count }}</td>
+                        <td>
+                            {% if d.remaining_stock <= 5 %} <span style="color:var(--red);font-weight:700;">{{
+                                d.remaining_stock }}</span>
+                                {% else %}
+                                {{ d.remaining_stock }}
+                                {% endif %}
+                        </td>
+                        <td>
+                            {% if 'confirmed' in d.status %}
+                            <span class="badge badge-green">✅ {{ d.status }}</span>
+                            {% elif 'rejected' in d.status %}
+                            <span class="badge badge-red">❌ {{ d.status }}</span>
+                            {% else %}
+                            <span class="badge badge-dim">{{ d.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="/customer/{{ d.customer_id }}" class="btn btn-outline btn-sm">👤</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                📜 No decisions recorded yet.<br>
+                <span style="font-size:0.8rem;color:var(--text-dim);">
+                    Click "Simulate" on a customer, then use "✅ Confirm & Assign" to record a decision.
+                    <br>Or use <a href="/batch" style="color:var(--accent);">🔄 Batch Process</a> to process all
+                    customers at once.
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if decisions %}
+    <!-- Items breakdown for latest decisions -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📦 Recent Assignment Details</h2>
+        </div>
+        <div style="padding:1rem 1.25rem;">
+            {% for d in decisions[-5:]|reverse %}
+            {% if 'confirmed' in d.status and d.kit_items %}
+            <div style="padding:0.75rem 0;{% if not loop.last %}border-bottom:1px solid var(--border);{% endif %}">
+                <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.4rem;">
+                    <span class="badge badge-accent">{{ d.kit_sku }}</span>
+                    <strong style="font-size:0.85rem;">→ {{ d.customer_name }}</strong>
+                    <span style="color:var(--text-dim);font-size:0.72rem;">{{ d.confirmed_at }}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.3rem;">
+                    {% for item in d.kit_items %}
+                    <span
+                        style="background:var(--surface2);padding:0.2rem 0.5rem;border-radius:4px;font-size:0.7rem;color:var(--text-dim);">{{
+                        item }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

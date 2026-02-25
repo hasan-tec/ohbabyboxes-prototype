@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% block title %}OBB Curation Engine — Dashboard{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>Dashboard</h1>
+            <p>Overview of subscribers, inventory & recent decisions · {{ today }}</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="/batch" class="btn btn-primary">🔄 Batch Process</a>
+            <a href="/decisions" class="btn btn-outline">📜 Decisions</a>
+            <a href="/report" class="btn btn-outline">📈 Monthly Report</a>
+            <a href="/sheets-export" class="btn btn-green">📊 Google Sheets Export</a>
+            <a href="/report/export" class="btn btn-outline">📥 Export CSV</a>
+        </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="grid-4">
+        <div class="stat-card">
+            <div class="label">Active Subscribers</div>
+            <div class="value">{{ customers|length }}</div>
+            <div class="sub">Shopify + Cratejoy combined</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Kit SKUs in Inventory</div>
+            <div class="value">{{ kits|length }}</div>
+            <div class="sub">{{ kits|selectattr('is_welcome')|list|length }} welcome · {{
+                kits|rejectattr('is_welcome')|list|length }} monthly</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Total Units in Stock</div>
+            <div class="value">{{ total_units }}</div>
+            <div class="sub">Across all kit SKUs</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Orders Processed</div>
+            <div class="value">{{ processed_orders|length }}</div>
+            <div class="sub">{{ confirmed_count }} confirmed assignments</div>
+        </div>
+    </div>
+
+    <!-- Platform Breakdown -->
+    <div class="grid-3" style="margin-bottom:1.5rem;">
+        <div class="stat-card" style="border-left:3px solid #95bf47;">
+            <div class="label">🟢 Shopify</div>
+            <div class="value">{{ shopify_count }}</div>
+            <div class="sub">{{ shopify_new }} new · {{ shopify_renewal }} renewals</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--orange);">
+            <div class="label">🟠 Cratejoy</div>
+            <div class="value">{{ cratejoy_count }}</div>
+            <div class="sub">{{ cratejoy_new }} new · {{ cratejoy_renewal }} renewals</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--accent);">
+            <div class="label">🔗 Cross-Platform</div>
+            <div class="value">{{ cross_platform_count }}</div>
+            <div class="sub">History across both platforms</div>
+        </div>
+    </div>
+
+    <!-- Webhook Simulation -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>⚡ Simulate Incoming Webhook</h2>
+            <span class="badge badge-dim">Simulates a new order from Shopify / Cratejoy</span>
+        </div>
+        <div class="form-section">
+            <form method="POST" action="/simulate-new">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Customer Name</label>
+                        <input type="text" name="name" required placeholder="Sarah Johnson">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" required placeholder="sarah@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Due Date (Q5)</label>
+                        <input type="date" name="due_date" required value="2026-07-15">
+                    </div>
+                    <div class="form-group">
+                        <label>Size (Q4)</label>
+                        <select name="size">
+                            <option value="sm">Small</option>
+                            <option value="med" selected>Medium</option>
+                            <option value="lg">Large</option>
+                            <option value="xl">XL</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Platform</label>
+                        <select name="platform">
+                            <option value="shopify">🟢 Shopify</option>
+                            <option value="cratejoy">🟠 Cratejoy</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Daddy Items? (Q2)</label>
+                        <select name="wants_dad_items">
+                            <option value="no" selected>No</option>
+                            <option value="yes">Yes — Daddy-to-be</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" style="padding:0.6rem 2rem;">⚡ Process New
+                        Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customers Table -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>👤 Customers ({{ customers|length }})</h2>
+            <span class="badge badge-dim">Click "Simulate" to trigger a renewal webhook</span>
+        </div>
+        <div class="panel-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Platform</th>
+                        <th>Due Date</th>
+                        <th>Trimester</th>
+                        <th>Size</th>
+                        <th>History</th>
+                        <th>Status</th>
+                        <th>Flags</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customers %}
+                    <tr style="{{ 'opacity:0.5;' if c.status == 'cancelled' else '' }}">
+                        <td>
+                            <a href="/customer/{{ c.id }}"><strong>{{ c.name }}</strong></a>
+                            <br><span style="color:var(--text-dim);font-size:0.72rem;">{{ c.email }}</span>
+                        </td>
+                        <td><span class="platform platform-{{ c.platform }}">{{ "🟢" if c.platform == "shopify" else
+                                "🟠" }} {{ c.platform|title }}</span></td>
+                        <td>{{ c.due_date_str }}</td>
+                        <td><span class="badge badge-accent">{{ c.trimester_label }}</span></td>
+                        <td>{{ c.size_label }}</td>
+                        <td>
+                            {% if c.kits_received > 0 %}
+                            <span class="badge badge-yellow">{{ c.kits_received }} kits · {{ c.items_received }}
+                                items</span>
+                            {% else %}<span class="badge badge-dim">New</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if c.status == 'cancelled' %}<span class="badge badge-red">🚫 Cancelled</span>
+                            {% elif c.status == 'incomplete' %}<span class="badge badge-yellow">⚠️ Incomplete</span>
+                            {% elif c.is_new %}<span class="badge badge-green">🆕 New</span>
+                            {% else %}<span class="badge badge-yellow">🔄 Renewal</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if c.is_international %}<span class="badge badge-accent">🌍 {{ c.country }}</span>{%
+                            endif %}
+                            {% if c.validation and c.validation.flags %}
+                            {% for flag in c.validation.flags %}
+                            {% if '🌍' not in flag %}<span class="badge badge-dim" style="font-size:0.65rem;">{{ flag
+                                }}</span>{% endif %}
+                            {% endfor %}
+                            {% endif %}
+                        </td>
+                        <td style="display:flex;gap:0.3rem;">
+                            {% if c.status == 'cancelled' %}
+                            <form method="POST" action="/reactivate/{{ c.id }}" style="margin:0;">
+                                <button type="submit" class="btn btn-green btn-sm">✅ Reactivate</button>
+                            </form>
+                            {% elif c.status != 'incomplete' %}
+                            <a href="/simulate/{{ c.id }}" class="btn btn-primary btn-sm">⚡ Simulate</a>
+                            <form method="POST" action="/cancel/{{ c.id }}" style="margin:0;">
+                                <button type="submit" class="btn btn-outline btn-sm"
+                                    style="color:var(--red);border-color:var(--red);">✖</button>
+                            </form>
+                            {% else %}
+                            <a href="/customer/{{ c.id }}" class="btn btn-outline btn-sm"
+                                style="color:var(--yellow);border-color:var(--yellow);">✏️ Fix Data</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Low Stock Alerts -->
+    {% if low_stock_kits %}
+    <div class="panel" style="border-color:var(--red);">
+        <div class="panel-header" style="background:var(--red-dim);">
+            <h2 style="color:var(--red);">⚠️ Low Stock Alerts</h2>
+            <span class="badge badge-red">{{ low_stock_kits|length }} SKU{{ 's' if low_stock_kits|length > 1 else ''
+                }}</span>
+        </div>
+        <div class="panel-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Trimester</th>
+                        <th>Type</th>
+                        <th>Remaining</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for k in low_stock_kits %}
+                    <tr>
+                        <td><strong>{{ k.sku }}</strong></td>
+                        <td><span class="badge badge-accent">T{{ k.trimester }}</span></td>
+                        <td>{{ "Welcome" if k.is_welcome else "Monthly" }}</td>
+                        <td><span style="color:var(--red);font-weight:700;">{{ k.qty }} units</span></td>
+                        <td><a href="/kits" class="btn btn-outline btn-sm">Manage →</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Decisions -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📋 Recent Decisions</h2>
+            {% if processed_orders %}<a href="/activity" class="btn btn-outline btn-sm">View All →</a>{% endif %}
+        </div>
+        <div class="panel-body">
+            {% if processed_orders %}
+            {% for o in processed_orders[-5:]|reverse %}
+            <div
+                style="padding:0.75rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;">
+                <div style="color:var(--text-dim);font-size:0.72rem;min-width:90px;">{{ o.timestamp }}</div>
+                <div style="flex:1;">
+                    <strong>{{ o.customer }}</strong>
+                    <span class="platform platform-{{ o.platform }}">{{ o.platform|title }}</span>
+                    → <span class="badge badge-accent">{{ o.trimester }}</span>
+                    → <strong>{{ o.decision }}</strong>
+                    {% if o.decision != "NEEDS CURATION" %}
+                    <span class="badge badge-green">{{ o.confidence }}</span>
+                    <span style="color:var(--text-dim);font-size:0.7rem;margin-left:0.3rem;">{{ o.batch_name }}</span>
+                    {% else %}<span class="badge badge-red">Manual curation needed</span>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state">⚡ No orders processed yet. Click "Simulate" on a customer or use the webhook form
+                above.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

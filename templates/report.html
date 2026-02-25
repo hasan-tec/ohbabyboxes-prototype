@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Monthly Curation Report{% endblock %}
+{% block content %}
+<div class="container-mid">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>📈 Monthly Curation Report</h1>
+            <p>Auto-generated · Ship date: {{ report.ship_date_display }}</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="/report/export" class="btn btn-green">📥 Export to CSV</a>
+            <a href="/" class="btn btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="grid-3">
+        <div class="stat-card">
+            <div class="label">Active Customers</div>
+            <div class="value">{{ report.total_customers }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Can Use Existing Kits</div>
+            <div class="value" style="color:var(--green);">{{ report.total_existing }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Need New Curation</div>
+            <div class="value" style="color:var(--yellow);">{{ report.total_new_curation }}</div>
+        </div>
+    </div>
+
+    <!-- Status Alerts -->
+    <div class="grid-4" style="margin-bottom:1.5rem;">
+        {% if report.cancelled_count > 0 %}
+        <div class="stat-card" style="border-left:3px solid var(--red);">
+            <div class="label">🚫 Cancelled</div>
+            <div class="value" style="color:var(--red);">{{ report.cancelled_count }}</div>
+            <div class="sub">{{ report.cancelled_names|join(', ') }}</div>
+        </div>
+        {% endif %}
+        {% if report.incomplete_count > 0 %}
+        <div class="stat-card" style="border-left:3px solid var(--yellow);">
+            <div class="label">⚠️ Incomplete Data</div>
+            <div class="value" style="color:var(--yellow);">{{ report.incomplete_count }}</div>
+            <div class="sub">{{ report.incomplete_names|join(', ') }}</div>
+        </div>
+        {% endif %}
+        <div class="stat-card" style="border-left:3px solid var(--accent);">
+            <div class="label">🌍 International</div>
+            <div class="value">{{ report.international_count }}</div>
+            <div class="sub">Separate shipping batch</div>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--green);">
+            <div class="label">🏠 Domestic</div>
+            <div class="value">{{ report.domestic_count }}</div>
+            <div class="sub">US shipping</div>
+        </div>
+    </div>
+
+    <!-- Per-Trimester -->
+    {% for t_label, data in report.trimesters.items() %}
+    {% if data.total_customers > 0 %}
+    <div class="panel">
+        <div class="panel-header">
+            <h2>{{ t_label }} — {{ data.total_customers }} Customer{{ 's' if data.total_customers > 1 else '' }}</h2>
+            <div>
+                <span class="badge badge-green">✅ {{ data.can_use_existing }} pre-built</span>
+                <span class="badge badge-yellow">⚠️ {{ data.needs_new_curation }} new curation</span>
+            </div>
+        </div>
+        <div style="padding:1.5rem;">
+            <div class="grid-3" style="margin-bottom:1rem;">
+                <div style="background:var(--surface2);border-radius:8px;padding:1rem;">
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Can use existing</div>
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--green);margin-top:0.25rem;">{{
+                        data.can_use_existing }}</div>
+                    <div style="color:var(--text-dim);font-size:0.72rem;margin-top:0.5rem;">
+                        {% for name in data.customer_names_existing %}{{ name }}{% if not loop.last %}, {% endif %}{%
+                        endfor %}
+                        {% if not data.customer_names_existing %}—{% endif %}
+                    </div>
+                </div>
+                <div style="background:var(--surface2);border-radius:8px;padding:1rem;">
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Need new curation
+                    </div>
+                    <div style="font-size:1.5rem;font-weight:700;color:var(--yellow);margin-top:0.25rem;">{{
+                        data.needs_new_curation }}</div>
+                    <div style="color:var(--text-dim);font-size:0.72rem;margin-top:0.5rem;">
+                        {% for name in data.customer_names_new %}{{ name }}{% if not loop.last %}, {% endif %}{% endfor
+                        %}
+                        {% if not data.customer_names_new %}—{% endif %}
+                    </div>
+                </div>
+                <div style="background:var(--surface2);border-radius:8px;padding:1rem;">
+                    <div style="color:var(--text-dim);font-size:0.7rem;text-transform:uppercase;">Total inventory</div>
+                    <div style="font-size:1.5rem;font-weight:700;margin-top:0.25rem;">{{ data.total_inventory }}</div>
+                    <div style="color:var(--text-dim);font-size:0.72rem;margin-top:0.5rem;">{{
+                        data.available_kits|length }} kit SKU{{ 's' if data.available_kits|length > 1 else '' }}</div>
+                </div>
+            </div>
+
+            {% if data.do_not_use_items %}
+            <div style="background:var(--red-dim);border-radius:8px;padding:1rem 1.25rem;margin-bottom:1rem;">
+                <h4 style="color:var(--red);font-size:0.85rem;margin-bottom:0.5rem;">❌ DO NOT USE ({{
+                    data.do_not_use_items|length }} blocked items)</h4>
+                <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+                    {% for item in data.do_not_use_items %}
+                    <span
+                        style="background:rgba(248,113,113,0.15);color:var(--red);padding:0.2rem 0.5rem;border-radius:4px;font-size:0.72rem;font-weight:500;">{{
+                        item }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if data.build_instructions %}
+            <h4 style="font-size:0.9rem;margin-bottom:0.75rem;">🔨 Build Instructions</h4>
+            {% for instr in data.build_instructions %}
+            <div
+                style="display:flex;align-items:center;gap:1rem;padding:0.75rem 1rem;background:var(--surface2);border-radius:8px;margin-bottom:0.5rem;border-left:3px solid {{ 'var(--green)' if instr.action == 'SHIP_EXISTING' else 'var(--yellow)' }};">
+                {% if instr.action == "SHIP_EXISTING" %}
+                <div style="font-size:1.3rem;font-weight:700;color:var(--green);min-width:40px;">{{ instr.quantity }}
+                </div>
+                <div style="font-weight:700;min-width:100px;">{{ instr.kit_sku }}</div>
+                <div style="flex:1;color:var(--text-dim);font-size:0.8rem;">
+                    Ship from existing ({{ instr.in_stock }} in stock · {{ instr.weight }} lbs each)<br>
+                    <span
+                        style="font-family:monospace;background:var(--bg);padding:0.2rem 0.5rem;border-radius:4px;font-size:0.72rem;color:var(--accent);">{{
+                        instr.batch_name_sf }}</span>
+                    <span
+                        style="font-family:monospace;background:var(--bg);padding:0.2rem 0.5rem;border-radius:4px;font-size:0.72rem;color:var(--accent);margin-left:0.3rem;">{{
+                        instr.batch_name_cj }}</span>
+                </div>
+                {% else %}
+                <div style="font-size:1.3rem;font-weight:700;color:var(--yellow);min-width:40px;">{{ instr.quantity }}
+                </div>
+                <div style="font-weight:700;color:var(--yellow);min-width:100px;">{{ instr.kit_sku }}</div>
+                <div style="flex:1;color:var(--yellow);font-size:0.8rem;">{{ instr.note }}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            {% if data.available_kits %}
+            <div style="margin-top:1rem;">
+                <h4 style="font-size:0.82rem;color:var(--text-dim);margin-bottom:0.5rem;">📦 Available Kits</h4>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    {% for kit in data.available_kits %}
+                    <span
+                        style="background:var(--accent-glow);color:var(--accent);padding:0.3rem 0.7rem;border-radius:6px;font-size:0.8rem;font-weight:600;">{{
+                        kit.sku }} ({{ kit.qty }}u · ${{ kit.cost }})
+                        {% if kit.cost_status == 'over' %}<span style="color:var(--red);">⬆️</span>{% endif %}
+                        {% if kit.cost_status == 'under' %}<span style="color:var(--yellow);">⬇️</span>{% endif %}
+                        {% if kit.therabox_items %}<span style="color:var(--orange);">📦TB</span>{% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+                <div style="margin-top:0.5rem;font-size:0.7rem;color:var(--text-dim);">
+                    💰 Cost target: ${{ report.cost_min }}–${{ report.cost_max }} per kit ·
+                    ⬆️ = over target · ⬇️ = under target · 📦TB = contains TheraBox items
+                </div>
+            </div>
+            {% endif %}
+
+            {% if data.international_count is defined and data.international_count > 0 %}
+            <div
+                style="margin-top:0.75rem;padding:0.5rem 0.75rem;background:rgba(99,102,241,0.1);border-radius:6px;font-size:0.75rem;">
+                🌍 <strong>{{ data.international_count }}</strong> international · 🏠 <strong>{{ data.domestic_count
+                    }}</strong> domestic in this trimester
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+{% endblock %}
