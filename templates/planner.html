@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}6-Month Forward Curation Planner{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header-row">
+        <div class="page-header">
+            <h1>🗓️ 6-Month Forward Curation Planner</h1>
+            <p>Projects trimester shifts, blocked items, and kit needs for the next {{ plan.months_ahead }} months · {{
+                plan.total_active }} active subscribers</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+            <a href="/report" class="btn btn-outline">📈 Monthly Report</a>
+            <a href="/" class="btn btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    {% if flash_message %}
+    <div class="toast">{{ flash_message }}</div>
+    {% endif %}
+
+    <!-- Overview Cards -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;">
+        <div
+            style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:700;color:var(--accent);">{{ plan.total_active }}</div>
+            <div style="color:var(--text-dim);font-size:0.75rem;text-transform:uppercase;margin-top:0.25rem;">Active
+                Subscribers</div>
+        </div>
+        <div
+            style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:700;color:var(--green);">{{ plan.months_ahead }}</div>
+            <div style="color:var(--text-dim);font-size:0.75rem;text-transform:uppercase;margin-top:0.25rem;">Months
+                Projected</div>
+        </div>
+        <div
+            style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:700;color:var(--yellow);">
+                {{ plan.months[0].total_needing_curation if plan.months else 0 }}
+            </div>
+            <div style="color:var(--text-dim);font-size:0.75rem;text-transform:uppercase;margin-top:0.25rem;">Need
+                Curation This Month</div>
+        </div>
+        <div
+            style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;text-align:center;">
+            <div style="font-size:2rem;font-weight:700;color:var(--red);">
+                {{ plan.months[-1].total_needing_curation if plan.months else 0 }}
+            </div>
+            <div style="color:var(--text-dim);font-size:0.75rem;text-transform:uppercase;margin-top:0.25rem;">Need
+                Curation Month 6</div>
+        </div>
+    </div>
+
+    <!-- Trimester Shift Timeline (visual overview) -->
+    <div class="panel" style="margin-bottom:2rem;">
+        <div class="panel-header">
+            <h2>📊 Trimester Distribution Over Time</h2>
+            <span class="badge badge-dim">How your subscriber base shifts each month</span>
+        </div>
+        <div style="padding:1.25rem;">
+            <div style="display:grid;grid-template-columns:repeat({{ plan.months|length }},1fr);gap:0.5rem;">
+                {% for month in plan.months %}
+                <div style="text-align:center;">
+                    <div
+                        style="font-size:0.72rem;font-weight:700;color:var(--text-dim);margin-bottom:0.75rem;white-space:nowrap;">
+                        {{ month.month_label }}</div>
+                    {% for t_num in [1,2,3,4] %}
+                    {% set t_data = month.trimester_data.get(t_num) %}
+                    {% if t_data %}
+                    {% set bar_height = (t_data.customer_count / month.total_customers * 120)|int %}
+                    <div style="margin-bottom:0.35rem;" title="{{ t_data.label }}: {{ t_data.customer_count }} customers">
+                        <div
+                            style="height:{{ bar_height if bar_height > 8 else 8 }}px;background:{{ 'var(--blue)' if t_num == 1 else 'var(--green)' if t_num == 2 else 'var(--yellow)' if t_num == 3 else 'var(--red)' }};border-radius:4px;opacity:0.7;display:flex;align-items:center;justify-content:center;font-size:0.6rem;font-weight:700;color:#fff;min-height:18px;">
+                            T{{ t_num }}: {{ t_data.customer_count }}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <div style="display:flex;gap:1.5rem;margin-top:1rem;justify-content:center;">
+                <span style="font-size:0.7rem;color:var(--text-dim);display:flex;align-items:center;gap:0.3rem;">
+                    <span style="width:10px;height:10px;background:var(--blue);border-radius:2px;display:inline-block;"></span> T1
+                </span>
+                <span style="font-size:0.7rem;color:var(--text-dim);display:flex;align-items:center;gap:0.3rem;">
+                    <span style="width:10px;height:10px;background:var(--green);border-radius:2px;display:inline-block;"></span> T2
+                </span>
+                <span style="font-size:0.7rem;color:var(--text-dim);display:flex;align-items:center;gap:0.3rem;">
+                    <span style="width:10px;height:10px;background:var(--yellow);border-radius:2px;display:inline-block;"></span> T3
+                </span>
+                <span style="font-size:0.7rem;color:var(--text-dim);display:flex;align-items:center;gap:0.3rem;">
+                    <span style="width:10px;height:10px;background:var(--red);border-radius:2px;display:inline-block;"></span> T4
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Per-Month Detail Cards -->
+    {% for month in plan.months %}
+    <div class="panel" style="margin-bottom:1.5rem;{{ 'border-color:var(--accent);' if loop.first else '' }}">
+        <div class="panel-header">
+            <h2>{{ '📍' if loop.first else '📅' }} {{ month.month_label }}{% if loop.first %} <span class="badge badge-accent">Current</span>{% endif %}</h2>
+            <div style="display:flex;gap:0.5rem;">
+                <span class="badge badge-dim">{{ month.total_customers }} subscribers</span>
+                {% if month.total_needing_curation > 0 %}
+                <span class="badge badge-yellow">{{ month.total_needing_curation }} need curation</span>
+                {% else %}
+                <span class="badge badge-green">All covered</span>
+                {% endif %}
+            </div>
+        </div>
+        <div style="padding:1.25rem;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:1rem;">
+                {% for t_num in [1,2,3,4] %}
+                {% set t_data = month.trimester_data.get(t_num) %}
+                {% if t_data %}
+                <div
+                    style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:1rem;{{ 'border-left:3px solid var(--red);' if t_data.needs_curation > 0 else 'border-left:3px solid var(--green);' }}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+                        <span style="font-weight:700;font-size:0.95rem;">{{ t_data.label }}</span>
+                        <span class="badge {{ 'badge-green' if t_data.needs_curation == 0 else 'badge-yellow' }}">
+                            {{ t_data.customer_count }} customer{{ 's' if t_data.customer_count != 1 else '' }}
+                        </span>
+                    </div>
+
+                    <!-- Stats Row -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.75rem;">
+                        <div style="background:var(--green-dim);padding:0.4rem 0.6rem;border-radius:6px;">
+                            <div style="font-size:0.65rem;color:var(--text-dim);text-transform:uppercase;">OK</div>
+                            <div style="font-weight:700;color:var(--green);">{{ t_data.customers_ok }}</div>
+                        </div>
+                        <div style="background:{{ 'var(--red-dim)' if t_data.needs_curation > 0 else 'var(--surface2)' }};padding:0.4rem 0.6rem;border-radius:6px;">
+                            <div style="font-size:0.65rem;color:var(--text-dim);text-transform:uppercase;">Need Curation</div>
+                            <div style="font-weight:700;color:{{ 'var(--red)' if t_data.needs_curation > 0 else 'var(--text-dim)' }};">{{ t_data.needs_curation }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Kit Inventory -->
+                    <div style="margin-bottom:0.75rem;">
+                        <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase;margin-bottom:0.35rem;">Available Kits ({{ t_data.total_kit_inventory }} units)</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:0.25rem;">
+                            {% for kit in t_data.available_kits %}
+                            <span style="background:var(--surface2);padding:0.2rem 0.5rem;border-radius:4px;font-size:0.68rem;font-family:monospace;">
+                                {{ kit.sku }}{% if kit.is_welcome %}🆕{% endif %} <span style="color:var(--text-dim);">×{{ kit.qty }}</span>
+                            </span>
+                            {% endfor %}
+                            {% if not t_data.available_kits %}
+                            <span style="color:var(--red);font-size:0.72rem;">⚠️ No kits available</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Blocked Items Count -->
+                    <div style="font-size:0.7rem;color:var(--text-dim);">
+                        🚫 {{ t_data.blocked_items_count }} items blocked across all customers
+                        · ✅ {{ t_data.available_items_count }} items available for new kits
+                    </div>
+
+                    <!-- Customer List (collapsible) -->
+                    {% if t_data.customer_details %}
+                    <details style="margin-top:0.75rem;">
+                        <summary style="font-size:0.72rem;color:var(--accent);cursor:pointer;font-weight:600;">Show {{ t_data.customer_count }} customer{{ 's' if t_data.customer_count != 1 else '' }}</summary>
+                        <div style="margin-top:0.5rem;display:flex;flex-direction:column;gap:0.25rem;">
+                            {% for cd in t_data.customer_details %}
+                            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;padding:0.2rem 0;">
+                                <span>{{ cd.name }} <span style="color:var(--text-dim);">({{ cd.platform }})</span></span>
+                                <span>
+                                    {% if cd.is_new %}
+                                    <span class="badge badge-green" style="font-size:0.6rem;">New</span>
+                                    {% elif cd.has_valid_kit %}
+                                    <span class="badge badge-green" style="font-size:0.6rem;">✅ OK</span>
+                                    {% else %}
+                                    <span class="badge badge-red" style="font-size:0.6rem;">⚠️ Needs Kit</span>
+                                    {% endif %}
+                                    <span style="color:var(--text-dim);font-size:0.6rem;">{{ cd.items_blocked }} blocked</span>
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% endif %}
+
+                    <!-- Blocked Items (collapsible) -->
+                    {% if t_data.blocked_items %}
+                    <details style="margin-top:0.5rem;">
+                        <summary style="font-size:0.72rem;color:var(--red);cursor:pointer;font-weight:600;">🚫 DO NOT USE list ({{ t_data.blocked_items_count }})</summary>
+                        <div style="margin-top:0.4rem;display:flex;flex-wrap:wrap;gap:0.2rem;">
+                            {% for item in t_data.blocked_items %}
+                            <span style="background:var(--red-dim);color:var(--red);padding:0.15rem 0.4rem;border-radius:3px;font-size:0.62rem;">{{ item }}</span>
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <!-- Planning Notes -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2>📝 Planning Notes</h2>
+        </div>
+        <div style="padding:1.25rem;font-size:0.85rem;color:var(--text-dim);line-height:1.8;">
+            <ul style="padding-left:1.25rem;">
+                <li><strong>Trimester shifts</strong> happen automatically as due dates approach — a T1 customer this month may be T2 next month.</li>
+                <li><strong>"Needs Curation"</strong> means all existing kits overlap with items this customer already received — a new kit must be built.</li>
+                <li><strong>Batch minimums:</strong> VeraCore requires ~100 unit minimum per kit build. Plan new kits when enough customers need them.</li>
+                <li><strong>DO NOT USE list</strong> shows the aggregate of ALL items received by customers in that trimester — avoid these when building new kits.</li>
+                <li><strong>Available items</strong> count shows how many products from your catalog can still be used for new kit compositions.</li>
+                <li>This projection assumes <strong>current subscriber count stays constant</strong> — new signups and cancellations will change numbers.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

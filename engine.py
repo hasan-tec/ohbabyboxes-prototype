@@ -744,3 +744,156 @@ def generate_sheets_export(customers, kits, items_db, ship_date=None,
 
     buf.seek(0)
     return buf.getvalue()
+
+
+# ═══════════════════════════════════════════
+# STEP 8: Multi-Month Forward Curation Planner
+# Projects 6 months ahead — shows trimester shifts, blocked items,
+# and kit availability per month so Ting can plan curation in advance.
+# ═══════════════════════════════════════════
+def generate_forward_plan(customers, kits, items_db, months_ahead=6,
+                          start_date=None, alternatives=None,
+                          size_code_map=None, therabox_ids=None,
+                          bonus_gifts=None, cost_min=10.0, cost_max=11.0):
+    """Generate a 6-month forward curation projection."""
+    if start_date is None:
+        start_date = date.today()
+    if alternatives is None:
+        alternatives = {}
+    if therabox_ids is None:
+        therabox_ids = set()
+
+    # Only active customers with due dates
+    active = [c for c in customers
+              if c.get("status", "active") == "active"
+              and c.get("due_date", "").strip()]
+
+    months = []
+    for m in range(months_ahead):
+        # Calculate the ship date for this future month (roughly 1st of each month)
+        future_date = date(start_date.year, start_date.month, 1)
+        # Advance by m months
+        month_val = future_date.month + m
+        year_val = future_date.year + (month_val - 1) // 12
+        month_val = ((month_val - 1) % 12) + 1
+        ship_date = date(year_val, month_val, 15)  # ship mid-month
+
+        month_label = ship_date.strftime("%B %Y")
+
+        # Group customers by trimester for this month
+        trimester_groups = {1: [], 2: [], 3: [], 4: []}
+        for c in active:
+            t = calculate_trimester(c["due_date"], ship_date)
+            trimester_groups[t].append(c)
+
+        # For each trimester, calculate blocked items and kit availability
+        trimester_data = {}
+        for t_num in [1, 2, 3, 4]:
+            t_customers = trimester_groups[t_num]
+            if not t_customers:
+                continue
+
+            # Collect all blocked items across all customers in this trimester
+            all_blocked_items = set()
+            all_blocked_ids = set()
+            customers_needing_curation = 0
+            customers_ok = 0
+
+            customer_details = []
+            for c in t_customers:
+                received_ids = set()
+                received_names = set()
+                for h in c.get("history", []):
+                    pk = next((k for k in kits if k["sku"] == h["kit_sku"]), None)
+                    if pk:
+                        received_ids.update(pk["items"])
+                        received_names.update(pk["item_names"])
+
+                # Expand with alternatives
+                expanded_ids = set(received_ids)
+                for rid in received_ids:
+                    alts = alternatives.get(rid, [])
+                    expanded_ids.update(alts)
+
+                all_blocked_ids.update(expanded_ids)
+                all_blocked_items.update(received_names)
+
+                # Check if any kit works for this customer
+                is_new = len(c.get("history", [])) == 0
+                has_valid_kit = False
+                for kit in kits:
+                    if kit["trimester"] != t_num:
+                        continue
+                    if is_new and not kit.get("is_welcome"):
+                        continue
+                    if not is_new and kit.get("is_welcome"):
+                        continue
+                    if kit["qty"] <= 0:
+                        continue
+                    kit_item_ids = set(kit["items"])
+                    overlap = kit_item_ids & expanded_ids
+                    if len(overlap) == 0:
+                        has_valid_kit = True
+                        break
+
+                if has_valid_kit:
+                    customers_ok += 1
+                else:
+                    customers_needing_curation += 1
+
+                customer_details.append({
+                    "name": c["name"],
+                    "platform": c["platform"],
+                    "kits_received": len(c.get("history", [])),
+                    "items_blocked": len(received_ids),
+                    "has_valid_kit": has_valid_kit,
+                    "is_new": is_new,
+                })
+
+            # Available items for new kits (NOT blocked by ANY customer in this trimester)
+            available_for_new_kit = [
+                i for i in items_db if i["id"] not in all_blocked_ids
+            ]
+
+            # Available kits for this trimester
+            avail_kits = []
+            for k in kits:
+                if k["trimester"] == t_num and k["qty"] > 0:
+                    avail_kits.append({
+                        "sku": k["sku"],
+                        "qty": k["qty"],
+                        "is_welcome": k.get("is_welcome", False),
+                        "cost": k.get("kit_cost", 0),
+                        "items_count": len(k["items"]),
+                    })
+
+            trimester_data[t_num] = {
+                "label": TRIMESTER_LABELS[t_num],
+                "customer_count": len(t_customers),
+                "customers_ok": customers_ok,
+                "needs_curation": customers_needing_curation,
+                "blocked_items_count": len(all_blocked_items),
+                "blocked_items": sorted(list(all_blocked_items)),
+                "available_items_count": len(available_for_new_kit),
+                "available_items": available_for_new_kit,
+                "available_kits": avail_kits,
+                "total_kit_inventory": sum(k["qty"] for k in avail_kits),
+                "customer_details": sorted(customer_details, key=lambda x: x["name"]),
+            }
+
+        months.append({
+            "month_label": month_label,
+            "ship_date": ship_date.isoformat(),
+            "trimester_data": trimester_data,
+            "total_customers": len(active),
+            "total_needing_curation": sum(
+                d["needs_curation"] for d in trimester_data.values()
+            ),
+        })
+
+    return {
+        "months": months,
+        "total_active": len(active),
+        "months_ahead": months_ahead,
+        "generated_at": date.today().isoformat(),
+    }

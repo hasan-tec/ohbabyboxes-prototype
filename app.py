@@ -24,6 +24,7 @@ from engine import (
     assign_kit,
     generate_monthly_report,
     generate_sheets_export,
+    generate_forward_plan,
     build_webhook_payload,
     generate_batch_name,
     get_sku_priority,
@@ -642,6 +643,15 @@ async def customer_detail(request: Request, customer_id: int):
                         received_items.append(item)
                         seen_ids.add(tid)
 
+    # Expand blocked IDs with alternatives
+    blocked_ids = set(seen_ids)
+    for rid in seen_ids:
+        alts = ALTERNATIVES.get(rid, [])
+        blocked_ids.update(alts)
+
+    # Available items = everything NOT blocked
+    available_items = [i for i in ITEMS if i["id"] not in blocked_ids]
+
     received_names = {i["name"] for i in received_items}
     is_new = len(customer["history"]) == 0
     available_kits = [
@@ -682,6 +692,7 @@ async def customer_detail(request: Request, customer_id: int):
         "customer": customer,
         "trimester_label": TRIMESTER_LABELS.get(t, "Unknown") if t else "Unknown",
         "received_items": received_items,
+        "available_items": available_items,
         "received_kits": customer["history"],
         "kit_analysis": kit_analysis,
         "months_subscribed": months_subscribed,
@@ -826,8 +837,8 @@ async def add_kit(
     form_data = await request.form()
     item_ids = [int(v) for v in form_data.getlist("items")]
 
-    if len(item_ids) != 8:
-        _set_flash(f"⚠️ Please select exactly 8 items (you selected {len(item_ids)})")
+    if len(item_ids) < 6 or len(item_ids) > 12:
+        _set_flash(f"⚠️ Please select 6–12 items (you selected {len(item_ids)})")
         return RedirectResponse(url="/kits", status_code=303)
 
     # Check if SKU already exists
@@ -893,6 +904,27 @@ async def activity_export():
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+
+# ─── 6-Month Forward Curation Planner ───
+@app.get("/planner", response_class=HTMLResponse)
+async def planner_page(request: Request):
+    plan = generate_forward_plan(
+        CUSTOMERS, KITS, ITEMS,
+        months_ahead=6,
+        alternatives=ALTERNATIVES,
+        size_code_map=SIZE_CODE_MAP,
+        therabox_ids=THERABOX_ITEM_IDS,
+        bonus_gifts=BONUS_GIFTS,
+        cost_min=KIT_COST_MIN,
+        cost_max=KIT_COST_MAX,
+    )
+    return templates.TemplateResponse("planner.html", {
+        "request": request,
+        "active_page": "planner",
+        "flash_message": _pop_flash(),
+        "plan": plan,
+    })
 
 
 # ─── Settings ───

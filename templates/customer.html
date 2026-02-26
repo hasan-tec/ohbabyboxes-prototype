@@ -152,6 +152,22 @@
     </div>
     {% endif %}
 
+    <!-- Available Items (can be used for new kits) -->
+    {% if available_items %}
+    <div class="panel">
+        <div class="panel-header">
+            <h2>✅ Available Items ({{ available_items|length }})</h2><span class="badge badge-green">Safe to use in new kits</span>
+        </div>
+        <div style="padding:1.25rem;display:flex;flex-wrap:wrap;gap:0.4rem;">
+            {% for item in available_items %}
+            <span
+                style="background:var(--green-dim);color:var(--green);padding:0.3rem 0.65rem;border-radius:6px;font-size:0.75rem;font-weight:500;">✅
+                {{ item.name }} <span style="opacity:0.6;font-size:0.65rem;">${{ item.cost }}{% if item.source == 'therabox' %} · TB{% endif %}</span></span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Kit Compatibility -->
     <div class="panel">
         <div class="panel-header">
